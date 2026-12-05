@@ -1209,6 +1209,22 @@ class GameState:
     ADVISOR_BUDGET_SOFT = 10
     ADVISOR_BUDGET_HARD = 20
 
+    async def _advisor_turn_reset(self) -> None:
+        """Reset the advisor budget when the game turn changes. The end_turn
+        tool resets it too, but turns ended by other means (UI, fast end-turn
+        scripts) never did, so the budget stayed exhausted for good."""
+        try:
+            lines = await self.conn.execute_read(
+                'print(Game.GetCurrentGameTurn()); print("---END---")'
+            )
+            turn = int(lines[0]) if lines else None
+        except Exception:
+            return
+        if turn is not None and turn != getattr(self, "_advisor_turn", None):
+            self._advisor_turn = turn
+            self._advisor_calls_this_turn = 0
+            self._advisor_budget_warning = None
+
     def _advisor_budget_check(self) -> tuple[str | None, str | None]:
         """Check advisor budget. Returns (hard_error, soft_warning).
 
@@ -1243,6 +1259,7 @@ class GameState:
         self, city_id: int, district_type: str
     ) -> list[lq.DistrictPlacement] | str:
         """Returns placements list, or an error string if placement is impossible."""
+        await self._advisor_turn_reset()
         hard_err, soft_warn = self._advisor_budget_check()
         if hard_err:
             return hard_err
@@ -1263,6 +1280,7 @@ class GameState:
         self, city_id: int, wonder_name: str
     ) -> list[lq.WonderPlacement] | str:
         """Returns placements list, or an error string if budget exceeded."""
+        await self._advisor_turn_reset()
         hard_err, soft_warn = self._advisor_budget_check()
         if hard_err:
             return hard_err
