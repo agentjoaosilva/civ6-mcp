@@ -843,13 +843,23 @@ local pDiplo = Players[me]:GetDiplomacy()
 if not pDiplo:HasMet(target) then {_bail("ERR:NOT_MET|Have not met player " + str(other_player_id))} end
 if pDiplo:IsAtWarWith(target) then {_bail("ERR:AT_WAR|Cannot trade while at war")} end
 local name = Locale.Lookup(PlayerConfigurations[target]:GetCivilizationShortDescription())
-if not DealManager.HasPendingDeal(me, target) then
-    DealManager.ClearWorkingDeal(DealDirection.OUTGOING, me, target)
-end
+-- Always start from an empty deal: items left in the working deal were sent along with ours.
+DealManager.ClearWorkingDeal(DealDirection.OUTGOING, me, target)
 local deal = DealManager.GetWorkingDeal(DealDirection.OUTGOING, me, target)
 if not deal then {_bail("ERR:NO_DEAL_OBJECT|Failed to get working deal")} end
 {offer_lua}
 {request_lua}
+-- What we offer, so a counter-offer asking more of us is reported, never accepted unseen.
+local function sig(item)
+    local function g(f) local ok, v = pcall(f); return (ok and v) and tostring(v) or "" end
+    return g(function() return item:GetType() end) .. ":" .. g(function() return item:GetSubType() end) .. ":"
+        .. g(function() return item:GetValueType() end) .. ":" .. g(function() return item:GetAmount() end) .. ":"
+        .. g(function() return item:GetDuration() end)
+end
+local offered = {{}}
+for item in deal:Items() do
+    if item:GetFromPlayerID() == me then offered[sig(item)] = true end
+end
 DiplomacyManager.RequestSession(me, target, "MAKE_DEAL")
 DealManager.SendWorkingDeal(DealProposalAction.PROPOSED, me, target)
 local sid = DiplomacyManager.FindOpenSessionID(me, target)
@@ -859,9 +869,19 @@ if sid and sid >= 0 then
     local ok, respDeal = pcall(function()
         return DealManager.GetWorkingDeal(DealDirection.INCOMING, me, target)
     end)
+    local asksMore = false
+    if ok and respDeal then
+        for item in respDeal:Items() do
+            if item:GetFromPlayerID() == me and not offered[sig(item)] then asksMore = true end
+        end
+    end
     if ok and respDeal and respDeal:GetItemCount() and respDeal:GetItemCount() > 0 then
-        DealManager.SendWorkingDeal(DealProposalAction.ACCEPTED, me, target)
-        result = "ACCEPTED"
+        if asksMore then
+            result = "COUNTERED"  -- the AI wants more from us than we offered: report it, accept nothing
+        else
+            DealManager.SendWorkingDeal(DealProposalAction.ACCEPTED, me, target)
+            result = "ACCEPTED"
+        end
         -- Report the actual deal terms (AI may have counter-offered different terms)
         local weGive = {{}}
         local theyGive = {{}}
