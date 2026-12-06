@@ -1209,12 +1209,17 @@ async def appoint_governor(ctx: Context, governor_type: str) -> str:
 
 
 @mcp.tool()
-async def assign_governor(ctx: Context, governor_type: str, city_id: int) -> str:
+async def assign_governor(
+    ctx: Context, governor_type: str, city_id: int, owner_player_id: int = -1
+) -> str:
     """Assign an appointed governor to a city.
 
     Args:
         governor_type: The governor type (from get_governors output)
         city_id: The city ID (from get_cities output)
+        owner_player_id: The city's owner when it isn't ours, e.g. a city-state's
+            player ID to post the Ambassador there (city IDs repeat across
+            players). Default: our own city.
 
     Governor must already be appointed. Takes several turns to establish.
     """
@@ -1222,8 +1227,8 @@ async def assign_governor(ctx: Context, governor_type: str, city_id: int) -> str
     return await _logged(
         ctx,
         "assign_governor",
-        {"governor_type": governor_type, "city_id": city_id},
-        lambda: gs.assign_governor(governor_type, city_id),
+        {"governor_type": governor_type, "city_id": city_id, "owner_player_id": owner_player_id},
+        lambda: gs.assign_governor(governor_type, city_id, owner_player_id),
     )
 
 

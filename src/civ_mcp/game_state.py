@@ -1003,8 +1003,8 @@ class GameState:
         lines = await self.conn.execute_write(lua)
         return _action_result(lines)
 
-    async def assign_governor(self, governor_type: str, city_id: int) -> str:
-        lua = lq.build_assign_governor(governor_type, city_id)
+    async def assign_governor(self, governor_type: str, city_id: int, owner_player_id: int = -1) -> str:
+        lua = lq.build_assign_governor(governor_type, city_id, owner_player_id)
         lines = await self.conn.execute_write(lua)
         return _action_result(lines)
 

@@ -253,19 +253,28 @@ print("{SENTINEL}")
 """
 
 
-def build_assign_governor(governor_type: str, city_id: int) -> str:
-    """Assign a governor to a city (InGame context)."""
+def build_assign_governor(governor_type: str, city_id: int, owner_player_id: int = -1) -> str:
+    """Assign a governor to a city (InGame context).
+
+    owner_player_id: the city's owner when it isn't ours (a city-state, for
+    the Ambassador); city ids repeat across players. -1 means our own city.
+    """
     lua_ident(governor_type, "governor_type")
+    owner = lua_int(owner_player_id, "owner_player_id")
     return f"""
 {_require_feature("governors")}
-{_lua_get_city(city_id)}
+local me = Game.GetLocalPlayer()
+local owner = {owner}
+if owner < 0 then owner = me end
+local pCity = CityManager.GetCity(owner, {lua_int(city_id, "city_id")} % 65536)
+if pCity == nil then {_bail("ERR:CITY_NOT_FOUND")} end
 local gov = GameInfo.Governors["{governor_type}"]
 if gov == nil then {_bail(f"ERR:GOVERNOR_NOT_FOUND|{governor_type}")} end
 if PlayerOperations.ASSIGN_GOVERNOR == nil then {_bail("ERR:API_MISSING|PlayerOperations.ASSIGN_GOVERNOR is nil")} end
 local params = {{}}
 params[PlayerOperations.PARAM_GOVERNOR_TYPE] = gov.Index
 params[PlayerOperations.PARAM_CITY_DEST] = pCity:GetID()
-params[PlayerOperations.PARAM_PLAYER_ONE] = me
+params[PlayerOperations.PARAM_PLAYER_ONE] = owner
 UI.RequestPlayerOperation(me, PlayerOperations.ASSIGN_GOVERNOR, params)
 print("OK:ASSIGNED|" .. Locale.Lookup(gov.Name) .. " to " .. Locale.Lookup(pCity:GetName()))
 print("{SENTINEL}")
