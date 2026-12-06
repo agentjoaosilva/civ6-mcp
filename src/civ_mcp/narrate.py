@@ -343,9 +343,10 @@ def narrate_cities(
             defense = f" | Gar:{garrison_str}"
         loyalty_str = ""
         if c.loyalty_per_turn < 0 or c.loyalty < 75:
+            # The game's turns-to-conversion also counts while loyalty rises: a flip needs it falling.
             flip_info = (
                 f", flips in {c.turns_to_loyalty_flip} turns"
-                if c.turns_to_loyalty_flip > 0
+                if c.turns_to_loyalty_flip > 0 and c.loyalty_per_turn < 0
                 else ""
             )
             loyalty_str = f" | !! Loyalty: {c.loyalty:.0f}/{c.loyalty_max:.0f} ({c.loyalty_per_turn:+.1f}/turn{flip_info})"
