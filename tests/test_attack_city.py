@@ -17,3 +17,11 @@ def test_attack_falls_back_to_the_city_on_the_tile():
 def test_lua_braces_balance():
     code = lq.build_attack_unit(30, 57, 15)
     assert code.count("{") == code.count("}")
+
+
+def test_attack_falls_back_to_a_defended_district():
+    code = lq.build_attack_unit(30, 70, 24)
+    city = code.index("CityManager.GetCityAt(70, 24)")
+    district = code.index("CityManager.GetDistrictAt(70, 24)")
+    assert city < district < code.index("NO_ENEMY")
+    assert '"DISTRICT "' in code

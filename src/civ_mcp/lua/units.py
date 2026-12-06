@@ -331,26 +331,40 @@ end
 -- garrison HP take the hit). Wrap its city center so the checks below read it like a unit.
 if enemy == nil then
     local tc = CityManager.GetCityAt({target_x}, {target_y})
+    local cc = nil
     if tc and tc:GetOwner() ~= me then
         local ccIdx = GameInfo.Districts["DISTRICT_CITY_CENTER"].Index
-        local cc = nil
         for _, d in tc:GetDistricts():Members() do
             if d:GetType() == ccIdx then cc = d; break end
         end
+    end
+    -- An Encampment (or any district with its own defenses) is a target too.
+    local isDistrict = false
+    if cc == nil then
+        local okD, d = pcall(function() return CityManager.GetDistrictAt({target_x}, {target_y}) end)
+        if okD and d and d:GetOwner() ~= me and (d:GetMaxDamage(DefenseTypes.DISTRICT_GARRISON) or 0) > 0 then
+            cc = d; isDistrict = true
+        end
+    end
+    do
         if cc then
             local function dmg(t) return cc:GetDamage(t) or 0 end
             local function mx(t) return cc:GetMaxDamage(t) or 0 end
             enemy = {{
-                GetOwner = function() return tc:GetOwner() end,
+                GetOwner = function() return cc:GetOwner() end,
                 GetDamage = function() return dmg(DefenseTypes.DISTRICT_GARRISON) + dmg(DefenseTypes.DISTRICT_OUTER) end,
                 GetMaxDamage = function() return mx(DefenseTypes.DISTRICT_GARRISON) + mx(DefenseTypes.DISTRICT_OUTER) end,
             }}
-            enemyName = "CITY " .. Locale.Lookup(tc:GetName())
+            if isDistrict then
+                enemyName = "DISTRICT " .. GameInfo.Districts[cc:GetType()].DistrictType
+            else
+                enemyName = "CITY " .. Locale.Lookup(tc:GetName())
+            end
         end
     end
 end
 if enemy == nil then
-    {_bail(f"ERR:NO_ENEMY|No hostile unit or city at ({target_x},{target_y})")}
+    {_bail(f"ERR:NO_ENEMY|No hostile unit, city or defended district at ({target_x},{target_y})")}
 end
 -- Check diplomatic status — can only attack units you're at war with (barbarians always attackable)
 local enemyOwner = enemy:GetOwner()
