@@ -514,6 +514,39 @@ print("{SENTINEL}")
 """.replace("{SENTINEL}", SENTINEL)
 
 
+def build_dismiss_stale_view() -> str:
+    """Close DiplomacyActionView only when it is stale (InGame context).
+
+    After an AI-initiated deal is answered, the session closes but the leader
+    screen can stay up with nothing behind it, and the game won't end the turn.
+    Prints OK:VIEW_DISMISSED when it closed the view; OK:VIEW_KEPT when a
+    session is still open or queued (it must be answered, not dismissed) or
+    the view is already hidden. Same close path as build_war_dismiss_view.
+    """
+    return """
+local me = Game.GetLocalPlayer()
+local busy = false
+for p = 0, 62 do
+    local ok, s = pcall(function() return DiplomacyManager.FindOpenSessionID(me, p) end)
+    if ok and s and s >= 0 then busy = true; break end
+end
+if not busy then
+    local ok, q = pcall(function() return DiplomacyManager.HasQueuedSession(me) end)
+    busy = ok and q == true
+end
+local dv = ContextPtr:LookUpControl("/InGame/DiplomacyActionView")
+if busy or dv == nil or dv:IsHidden() then
+    print("OK:VIEW_KEPT")
+else
+    LuaEvents.NaturalWonderPopup_Shown()
+    LuaEvents.NaturalWonderPopup_Closed()
+    pcall(function() Events.HideLeaderScreen() end)
+    print("OK:VIEW_DISMISSED")
+end
+print("{SENTINEL}")
+""".replace("{SENTINEL}", SENTINEL)
+
+
 def build_deal_options_query(other_player_id: int) -> str:
     """Show what both sides can trade — resources, gold, favor, agreements (InGame)."""
     return f"""

@@ -123,6 +123,19 @@ async def dismiss_popup(conn: GameConnection) -> str:
     except Exception as e:
         log.debug("Phase 1 dismiss failed: %s", e)
 
+    # A leader screen with no open or queued session behind it is stale (left
+    # over after an answered deal) and blocks the turn: close the view only.
+    # Sessions are never closed here (see above).
+    if pending_diplomacy:
+        try:
+            out = await conn.execute_write(lq.build_dismiss_stale_view())
+            if any("VIEW_DISMISSED" in l for l in out):
+                dismissed.append("stale DiplomacyActionView (no session)")
+                pending_diplomacy = False
+                conn.require_settle()
+        except Exception as e:
+            log.debug("Stale diplomacy view check failed: %s", e)
+
     # Pre-check: single InGame call to detect visible ExclusivePopupManager
     # popups.  Phase 2 scans ~30 Lua states individually (~450ms each = ~13.5s)
     # to find these.  This pre-check costs one round-trip (~500ms) and skips

@@ -62,6 +62,7 @@ from civ_mcp.lua.diplomacy import (  # noqa: F401
     build_test_trade,
     build_war_close_session,
     build_war_dismiss_view,
+    build_dismiss_stale_view,
     parse_deal_options_response,
     parse_diplomacy_response,
     parse_diplomacy_sessions,

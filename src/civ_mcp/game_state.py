@@ -889,7 +889,15 @@ class GameState:
     async def respond_to_deal(self, other_player_id: int, accept: bool) -> str:
         lua = lq.build_respond_to_deal(other_player_id, accept)
         lines = await self.conn.execute_write(lua)
-        return _action_result(lines)
+        result = _action_result(lines)
+        # The leader screen can outlive the deal session and block the turn:
+        # close it once the view has left the session (a separate call, a frame later).
+        await self.conn.settle(1)
+        try:
+            await self.conn.execute_write(lq.build_dismiss_stale_view())
+        except Exception as e:
+            log.debug("Stale diplomacy view cleanup failed: %s", e)
+        return result
 
     async def propose_trade(
         self,
