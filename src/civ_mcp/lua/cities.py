@@ -229,7 +229,10 @@ if not inTargets then
         end
     end
     if totalTargets == 0 then
-        {_bail("ERR:ALREADY_FIRED|City already attacked this turn")}
+        -- GetCommandTargets is often empty even when the shot is legal: let CanStartCommand decide below
+        if not CityManager.CanStartCommand(pCity, CityCommandTypes.RANGE_ATTACK, true, params, false) then
+            {_bail("ERR:ALREADY_FIRED|City already attacked this turn")}
+        end
     else
         {_bail_lua('"ERR:NO_LOS|Line of sight to (" .. {target_x} .. "," .. {target_y} .. ") is blocked from (" .. cx .. "," .. cy .. ")"')}
     end
