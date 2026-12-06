@@ -1705,7 +1705,9 @@ def narrate_victory_progress(vp: lq.VictoryProgress) -> str:
 
     # --- Science Victory ---
     if all_enabled or "VICTORY_TECHNOLOGY" in ev:
-        lines.append("SCIENCE VICTORY (launch 4 space projects = 50 VP)")
+        goal = max((p.science_vp_needed for p in vp.players), default=0)
+        # the goal depends on game settings (25 VP in some games): show the game's own number
+        lines.append(f"SCIENCE VICTORY (space projects; {goal} VP wins)" if goal else "SCIENCE VICTORY (space projects)")
         sci_sorted = sorted(
             vp.players, key=lambda p: (p.science_vp, p.techs_researched), reverse=True
         )
