@@ -366,7 +366,8 @@ class GameState:
                     for l in followup
                     if l.startswith("UNIT|") and f"owner:{local_id}" not in l
                 ]
-                eliminated = not enemy_units
+                # A hit on an empty city is not a kill: it reports walls and garrison (CITY_DEF).
+                eliminated = not enemy_units and "target:CITY " not in result
 
                 # Build damage report from estimate (authoritative) or followup
                 post_hp = _extract_post_hp(followup, local_id)

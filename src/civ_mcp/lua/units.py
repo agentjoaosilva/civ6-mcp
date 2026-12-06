@@ -327,8 +327,30 @@ if tgtUnits then
     end
     if enemy == nil and fallback then enemy = fallback; enemyName = fallbackName end
 end
+-- No unit there: an enemy city with no garrison unit is still a target (its walls and
+-- garrison HP take the hit). Wrap its city center so the checks below read it like a unit.
 if enemy == nil then
-    {_bail(f"ERR:NO_ENEMY|No hostile unit at ({target_x},{target_y})")}
+    local tc = CityManager.GetCityAt({target_x}, {target_y})
+    if tc and tc:GetOwner() ~= me then
+        local ccIdx = GameInfo.Districts["DISTRICT_CITY_CENTER"].Index
+        local cc = nil
+        for _, d in tc:GetDistricts():Members() do
+            if d:GetType() == ccIdx then cc = d; break end
+        end
+        if cc then
+            local function dmg(t) return cc:GetDamage(t) or 0 end
+            local function mx(t) return cc:GetMaxDamage(t) or 0 end
+            enemy = {{
+                GetOwner = function() return tc:GetOwner() end,
+                GetDamage = function() return dmg(DefenseTypes.DISTRICT_GARRISON) + dmg(DefenseTypes.DISTRICT_OUTER) end,
+                GetMaxDamage = function() return mx(DefenseTypes.DISTRICT_GARRISON) + mx(DefenseTypes.DISTRICT_OUTER) end,
+            }}
+            enemyName = "CITY " .. Locale.Lookup(tc:GetName())
+        end
+    end
+end
+if enemy == nil then
+    {_bail(f"ERR:NO_ENEMY|No hostile unit or city at ({target_x},{target_y})")}
 end
 -- Check diplomatic status — can only attack units you're at war with (barbarians always attackable)
 local enemyOwner = enemy:GetOwner()
