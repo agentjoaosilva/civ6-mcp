@@ -197,15 +197,16 @@ if not UnitManager.CanStartOperation(unit, UnitOperationTypes.MOVE_TO, nil, true
     {_bail("ERR:CANNOT_MOVE|Unit cannot move (invalid state)")}
 end
 -- Pre-check: stacking conflict at target tile
+-- one unit per formation class on a tile: a support unit (Siege Tower, Battering Ram) shares a tile
+-- with a combat unit and a civilian
 local unitInfo = GameInfo.Units[unit:GetType()]
-local isCivilian = (unitInfo and unitInfo.FormationClass == "FORMATION_CLASS_CIVILIAN")
+local myClass = unitInfo and unitInfo.FormationClass
 local tgtUnits = Map.GetUnitsAt({target_x}, {target_y})
 if tgtUnits then
     for other in tgtUnits:Units() do
         if other:GetOwner() == me then
             local otherInfo = GameInfo.Units[other:GetType()]
-            local otherCivilian = (otherInfo and otherInfo.FormationClass == "FORMATION_CLASS_CIVILIAN")
-            if isCivilian == otherCivilian then
+            if otherInfo and otherInfo.FormationClass == myClass then
                 local otherName = otherInfo and otherInfo.UnitType or "unit"
                 {_bail_lua(f'"ERR:STACKING_CONFLICT|Friendly " .. otherName .. " already on ({target_x},{target_y}). Cannot stack same formation class."')}
             end
