@@ -387,6 +387,11 @@ params[UnitOperationTypes.PARAM_Y] = {target_y}
 local unitInfo = GameInfo.Units[unit:GetType()]
 local isRanged = UnitManager.CanStartOperation(unit, UnitOperationTypes.RANGE_ATTACK, nil, true)
 local isAir = (not isRanged) and UnitManager.CanStartOperation(unit, UnitOperationTypes.AIR_ATTACK, nil, params)
+-- a ranged or siege unit that can't fire now (siege units can't fire on a turn they moved) must not
+-- fall through to a melee attack: that walked Artillery toward the city instead of firing
+if not isRanged and not isAir and unitInfo and ((unitInfo.RangedCombat or 0) > 0 or (unitInfo.Bombard or 0) > 0) then
+    {_bail("ERR:CANNOT_FIRE|This ranged unit cannot fire now (it already attacked, or it is a siege unit that moved this turn). It was not moved.")}
+end
 if isRanged then
     if unit:GetMovesRemaining() <= 0 then
         {_bail("ERR:NO_MOVES|Unit has no movement points for ranged attack. Ranged attacks require movement. Move and attack on separate turns, or attack before moving.")}
